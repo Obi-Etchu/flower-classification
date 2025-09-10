@@ -121,3 +121,62 @@ optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
 print("Model is ready for training! The final layer has been reset for our classes.")
 print("Next step: write the training loop.")
+
+# train_model.py (add this to the end of the file)
+
+# 17. The Training Loop
+print("\n--- Starting Training ---")
+num_epochs = 10  # Let's start with 10 passes through the dataset
+
+# Lists to track progress for plotting later
+train_losses = []
+train_accuracies = []
+
+for epoch in range(num_epochs):
+    # Set the model to training mode
+    model.train()
+    
+    running_loss = 0.0
+    running_corrects = 0
+    
+    # Iterate over batches of data
+    for inputs, labels in dataloader:
+        inputs = inputs.to(device)
+        labels = labels.to(device).float()  # Convert to float for BCELoss later
+        # For a single class, we need to squeeze the output to [batch_size] and use BCELoss
+        # So we'll adjust our approach slightly from the initial setup.
+        
+        # Zero the parameter gradients
+        optimizer.zero_grad()
+        
+        # Forward pass
+        outputs = model(inputs)
+        # Squeeze the output to [batch_size] for binary classification
+        outputs = outputs.squeeze(1)
+        
+        # Calculate loss. We use BCEWithLogitsLoss which combines Sigmoid and BCELoss.
+        loss = torch.nn.BCEWithLogitsLoss()(outputs, labels)
+        
+        # Backward pass + optimize
+        loss.backward()
+        optimizer.step()
+        
+        # Statistics
+        running_loss += loss.item() * inputs.size(0)
+        # Get predictions (apply sigmoid and threshold at 0.5)
+        preds = torch.sigmoid(outputs) > 0.5
+        running_corrects += torch.sum(preds == labels.data)
+    
+    epoch_loss = running_loss / len(flower_dataset)
+    epoch_acc = running_corrects.double() / len(flower_dataset)
+    
+    train_losses.append(epoch_loss)
+    train_accuracies.append(epoch_acc)
+    
+    print(f'Epoch {epoch+1}/{num_epochs} - Loss: {epoch_loss:.4f}, Acc: {epoch_acc:.4f}')
+
+print('Training Complete!')
+
+# 18. Save the trained model so we can use it later
+torch.save(model.state_dict(), 'california_poppy_classifier.pth')
+print("Model saved as 'california_poppy_classifier.pth'")
