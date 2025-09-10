@@ -49,3 +49,39 @@ def imshow(inp, title=None):
 out = torchvision.utils.make_grid(images)
 # Show the grid and the labels
 imshow(out, title=[flower_dataset.classes[x] for x in labels])
+
+# train_model.py (add this to the end of the file)
+
+# 8. Import a pre-trained model from TorchVision
+from torchvision import models
+
+# Load a pre-trained model (let's use EfficientNet, a good balance of speed and accuracy)
+model = models.efficientnet_b0(weights='DEFAULT')
+
+# 9. Print the model to see its structure (this is called the "classifier" head)
+print("\nModel Architecture:")
+print(model)
+
+# 10. Send the model to the correct device (CPU in our case)
+model = model.to(device)
+
+# 11. Put the model in evaluation mode (this turns off dropout layers, etc., for inference)
+model.eval()
+
+# 12. Do a test prediction with our batch of 4 images from earlier
+print("\n--- Testing Model with a Batch ---")
+with torch.no_grad(): # Temporarily turns off gradient calculation for speed
+    outputs = model(images) # Feed the batch of images through the model
+print(f"Raw model outputs (logits) shape: {outputs.shape}") # Should be [4, 1000]
+
+# 13. The model outputs 1000 values (logits) for each image (it was pre-trained on ImageNet which has 1000 classes).
+# We need to convert these to probabilities.
+probabilities = torch.nn.functional.softmax(outputs, dim=1)
+print(f"Probabilities shape: {probabilities.shape}") # Should be [4, 1000]
+
+# 14. Get the predicted class for each image in the batch
+_, predicted_class = torch.max(probabilities, 1)
+print(f"Predicted class index for each image: {predicted_class}")
+# These will be numbers between 0-999, which are ImageNet class IDs.
+# They won't be '0' because this model is predicting from 1000 ImageNet classes, not just our poppy.
+# This is expected! We will FINE-TUNE this model for our specific task next.
