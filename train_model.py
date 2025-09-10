@@ -85,3 +85,39 @@ print(f"Predicted class index for each image: {predicted_class}")
 # These will be numbers between 0-999, which are ImageNet class IDs.
 # They won't be '0' because this model is predicting from 1000 ImageNet classes, not just our poppy.
 # This is expected! We will FINE-TUNE this model for our specific task next.
+
+# train_model.py (add this to the end of the file)
+
+# 15. Prepare the model for Fine-Tuning on OUR flowers
+print("\n--- Preparing Model for Fine-Tuning ---")
+
+# Freeze all the parameters in the feature extractor first so we don't train them yet.
+# This is like saying "keep your general knowledge of images, but get ready to learn about flowers specifically."
+for param in model.features.parameters():
+    param.requires_grad = False
+
+# Now, replace the final classifier head with a new one for our number of classes.
+# Let's see how many classes we have in our dataset.
+num_classes = len(flower_dataset.classes)
+print(f"Number of classes in our dataset: {num_classes}")
+
+# Get the number of input features for the final layer
+num_ftrs = model.classifier[1].in_features
+
+# Replace the final layer. This new layer has requires_grad=True by default.
+model.classifier[1] = torch.nn.Linear(num_ftrs, num_classes)
+
+# Send the updated model to the device
+model = model.to(device)
+
+# Print the new, updated classifier head
+print(f"New classifier head: {model.classifier}")
+
+# 16. Define Loss Function and Optimizer
+# We will only train the parameters that are unfrozen (requires_grad=True), which is our new final layer.
+criterion = torch.nn.CrossEntropyLoss()
+# Only give the optimizer parameters that require gradients to be updated.
+optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+print("Model is ready for training! The final layer has been reset for our classes.")
+print("Next step: write the training loop.")
